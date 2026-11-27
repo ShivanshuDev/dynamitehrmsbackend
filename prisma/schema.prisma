@@ -1,0 +1,138 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String
+  name         String
+  role         String      @default("employee") // admin, hr_manager, employee
+  avatar       String?
+  companyId    String?     @default("comp-001")
+  companyName  String?     @default("Wear Dynamite Technologies")
+  employee     Employee?   @relation(fields: [employeeId], references: [id])
+  employeeId   String?     @unique
+  createdAt    BigInt
+  updatedAt    BigInt
+}
+
+model Department {
+  id            String      @id @default(uuid())
+  code          String      @unique
+  name          String
+  headName      String
+  headEmail     String
+  headAvatar    String?
+  annualBudget  Float       @default(0)
+  color         String      @default("indigo")
+  companyId     String?     @default("comp-001")
+  companyName   String?     @default("Wear Dynamite Technologies")
+  employees     Employee[]
+  createdAt     BigInt
+  updatedAt     BigInt
+}
+
+model Employee {
+  id               String            @id @default(uuid())
+  employeeId       String            @unique
+  firstName        String
+  lastName         String
+  name             String
+  email            String            @unique
+  phone            String
+  gender           String
+  dateOfBirth      BigInt
+  avatar           String?
+  department       Department        @relation(fields: [departmentId], references: [id])
+  departmentId     String
+  designation      String
+  employmentType   String            @default("full_time")
+  status           String            @default("active")
+  dateOfJoining    BigInt
+  managerName      String?
+  workLocation     String            @default("Bangalore HQ")
+  ctc              Float
+  basicSalary      Float
+  hra              Float
+  allowances       Float
+  pfDeduction      Float
+  taxDeduction     Float
+  companyId        String?           @default("comp-001")
+  companyName      String?           @default("Wear Dynamite Technologies")
+  user             User?
+  attendances      Attendance[]
+  leaveRequests    LeaveRequest[]
+  leaveBalances    LeaveBalance[]
+  salarySlips      SalarySlip[]
+  createdAt        BigInt
+  updatedAt        BigInt
+}
+
+model Attendance {
+  id            String    @id @default(uuid())
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId    String
+  date          BigInt
+  checkIn       BigInt
+  checkOut      BigInt?
+  durationHours Float?
+  status        String    @default("present") // present, late, half_day, absent
+  workMode      String    @default("office")  // office, remote, hybrid
+  ipAddress     String?
+  createdAt     BigInt
+}
+
+model LeaveBalance {
+  id           String    @id @default(uuid())
+  employee     Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId   String
+  leaveType    String    // paid, sick, casual, maternity
+  totalDays    Int
+  usedDays     Int       @default(0)
+  pendingDays  Int       @default(0)
+  createdAt    BigInt
+  updatedAt    BigInt
+
+  @@unique([employeeId, leaveType])
+}
+
+model LeaveRequest {
+  id               String    @id @default(uuid())
+  employee         Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId       String
+  leaveType        String
+  startDate        BigInt
+  endDate          BigInt
+  totalDays        Int
+  reason           String
+  status           String    @default("pending") // pending, approved, rejected
+  approverComments String?
+  createdAt        BigInt
+  updatedAt        BigInt
+}
+
+model SalarySlip {
+  id               String    @id @default(uuid())
+  employee         Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeId       String
+  month            String
+  year             Int
+  disbursementDate BigInt
+  basicSalary      Float
+  hra              Float
+  allowances       Float
+  bonus            Float     @default(0)
+  grossSalary      Float
+  pfDeduction      Float
+  taxDeduction     Float
+  netSalary        Float
+  status           String    @default("paid")
+  createdAt        BigInt
+}
