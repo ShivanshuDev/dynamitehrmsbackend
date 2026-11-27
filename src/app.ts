@@ -26,7 +26,10 @@ export function createApp(): Application {
   app.use(helmet());
   app.use(
     cors({
-      origin: [env.CLIENT_ORIGIN, "http://localhost:3000"],
+      origin: (origin, callback) => {
+        // Allow any client origin (localhost, Vercel, custom domain, mobile apps, curl)
+        callback(null, true);
+      },
       credentials: true,
       methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
       allowedHeaders: ["Content-Type", "Authorization"],
