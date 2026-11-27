@@ -16,6 +16,14 @@ router.post(
   companyController.register
 );
 
+// Enterprise details update
+router.put("/:id", companyController.update);
+
+// Branch management endpoints
+router.post("/:id/branches", companyController.addBranch);
+router.put("/:id/branches/:branchId", companyController.updateBranch);
+router.delete("/:id/branches/:branchId", companyController.deleteBranch);
+
 // Single Super Admin Transfer & Succession Governance
 router.post(
   "/transfer-super-admin",

@@ -59,6 +59,81 @@ export class CompanyController {
     }
   }
 
+  async update(req: Request, res: Response) {
+    try {
+      const id = String(req.params.id);
+      const company = await companyService.updateCompany(id, req.body);
+      return sendSuccess({
+        res,
+        message: "Enterprise details successfully updated in database",
+        data: company,
+      });
+    } catch (error: any) {
+      return sendError({
+        res,
+        statusCode: 400,
+        message: error.message || "Failed to update enterprise details",
+      });
+    }
+  }
+
+  async addBranch(req: Request, res: Response) {
+    try {
+      const id = String(req.params.id);
+      const result = await companyService.addBranch(id, req.body);
+      return sendSuccess({
+        res,
+        statusCode: 201,
+        message: "Branch successfully registered for enterprise in database",
+        data: result,
+      });
+    } catch (error: any) {
+      return sendError({
+        res,
+        statusCode: 400,
+        message: error.message || "Failed to add branch to enterprise",
+      });
+    }
+  }
+
+  async updateBranch(req: Request, res: Response) {
+    try {
+      const id = String(req.params.id);
+      const branchId = String(req.params.branchId);
+      const result = await companyService.updateBranch(id, branchId, req.body);
+      return sendSuccess({
+        res,
+        message: "Branch details successfully updated in database",
+        data: result,
+      });
+    } catch (error: any) {
+      return sendError({
+        res,
+        statusCode: 400,
+        message: error.message || "Failed to update branch details",
+      });
+    }
+  }
+
+  async deleteBranch(req: Request, res: Response) {
+    try {
+      const id = String(req.params.id);
+      const branchId = String(req.params.branchId);
+      const result = await companyService.deleteBranch(id, branchId);
+      return sendSuccess({
+        res,
+        message: "Branch successfully removed from enterprise",
+        data: result,
+      });
+    } catch (error: any) {
+      return sendError({
+        res,
+        statusCode: 400,
+        message: error.message || "Failed to delete branch",
+      });
+    }
+  }
+
   async transferSuperAdmin(req: AuthenticatedRequest, res: Response) {
     try {
       const callerUserId = req.user?.id || "";

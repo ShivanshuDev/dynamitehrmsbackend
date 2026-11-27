@@ -707,6 +707,216 @@ export class CompanyService {
       newToken: freshToken,
     };
   }
+
+  async updateCompany(companyId: string, updateData: any) {
+    let updated: any = null;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const query: any = mongoose.isValidObjectId(companyId)
+          ? { _id: companyId }
+          : { $or: [{ registrationNumber: companyId }, { id: companyId }] };
+
+        updated = await Company.findOneAndUpdate(
+          query,
+          { ...updateData, updatedAt: Date.now() },
+          { new: true }
+        );
+      } catch (err: any) {
+        console.error("[Company update error]:", err);
+      }
+    }
+
+    if (!updated) {
+      const idx = this.fallbackStore.findIndex(
+        (c) => c._id === companyId || c.id === companyId || c.registrationNumber === companyId
+      );
+      if (idx !== -1) {
+        this.fallbackStore[idx] = {
+          ...this.fallbackStore[idx],
+          ...updateData,
+          updatedAt: Date.now(),
+        };
+        updated = this.fallbackStore[idx];
+      }
+    }
+
+    if (!updated) {
+      throw new Error(`Enterprise with ID ${companyId} not found`);
+    }
+
+    return updated;
+  }
+
+  async addBranch(companyId: string, branchData: any) {
+    const branchId = branchData.id || `br-${Date.now()}`;
+    const newBranch = {
+      id: branchId,
+      code: (branchData.code || `BR-${Math.floor(100 + Math.random() * 900)}`).toUpperCase().trim(),
+      name: branchData.name?.trim(),
+      branchType: branchData.branchType || "Regional Branch",
+      isHq: Boolean(branchData.isHq),
+      address: branchData.address?.trim() || "",
+      city: branchData.city?.trim() || "",
+      state: branchData.state?.trim() || "",
+      country: branchData.country?.trim() || "India",
+      postalCode: branchData.postalCode?.trim() || "",
+      phone: branchData.phone?.trim() || "",
+      email: branchData.email?.trim() || "",
+      gstin: branchData.gstin?.trim() || "",
+      branchHeadName: branchData.branchHeadName?.trim() || "",
+      createdAt: Date.now(),
+    };
+
+    let company: any = null;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const query: any = mongoose.isValidObjectId(companyId)
+          ? { _id: companyId }
+          : { $or: [{ registrationNumber: companyId }, { id: companyId }] };
+
+        company = await Company.findOne(query);
+        if (company) {
+          const currentBranches = Array.isArray(company.branches) ? company.branches : [];
+          if (newBranch.isHq) {
+            currentBranches.forEach((b: any) => (b.isHq = false));
+          }
+          currentBranches.push(newBranch);
+          company.branches = currentBranches;
+          company.updatedAt = Date.now();
+          await company.save();
+        }
+      } catch (err: any) {
+        console.error("[Add Branch Error]:", err);
+      }
+    }
+
+    if (!company) {
+      const idx = this.fallbackStore.findIndex(
+        (c) => c._id === companyId || c.id === companyId || c.registrationNumber === companyId
+      );
+      if (idx !== -1) {
+        const currentBranches = this.fallbackStore[idx].branches || [];
+        if (newBranch.isHq) {
+          currentBranches.forEach((b: any) => (b.isHq = false));
+        }
+        currentBranches.push(newBranch);
+        this.fallbackStore[idx].branches = currentBranches;
+        this.fallbackStore[idx].updatedAt = Date.now();
+        company = this.fallbackStore[idx];
+      }
+    }
+
+    if (!company) {
+      throw new Error(`Enterprise with ID ${companyId} not found`);
+    }
+
+    return { company, branch: newBranch };
+  }
+
+  async updateBranch(companyId: string, branchId: string, branchData: any) {
+    let company: any = null;
+    let updatedBranch: any = null;
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const query: any = mongoose.isValidObjectId(companyId)
+          ? { _id: companyId }
+          : { $or: [{ registrationNumber: companyId }, { id: companyId }] };
+
+        company = await Company.findOne(query);
+        if (company) {
+          const currentBranches = Array.isArray(company.branches) ? company.branches : [];
+          const bIdx = currentBranches.findIndex((b: any) => b.id === branchId || b.code === branchId);
+          if (bIdx !== -1) {
+            if (branchData.isHq) {
+              currentBranches.forEach((b: any) => (b.isHq = false));
+            }
+            currentBranches[bIdx] = {
+              ...currentBranches[bIdx],
+              ...branchData,
+              code: branchData.code ? branchData.code.toUpperCase().trim() : currentBranches[bIdx].code,
+              updatedAt: Date.now(),
+            };
+            company.branches = currentBranches;
+            company.updatedAt = Date.now();
+            await company.save();
+            updatedBranch = currentBranches[bIdx];
+          }
+        }
+      } catch (err: any) {
+        console.error("[Update Branch Error]:", err);
+      }
+    }
+
+    if (!company) {
+      const idx = this.fallbackStore.findIndex(
+        (c) => c._id === companyId || c.id === companyId || c.registrationNumber === companyId
+      );
+      if (idx !== -1) {
+        const currentBranches = this.fallbackStore[idx].branches || [];
+        const bIdx = currentBranches.findIndex((b: any) => b.id === branchId || b.code === branchId);
+        if (bIdx !== -1) {
+          if (branchData.isHq) {
+            currentBranches.forEach((b: any) => (b.isHq = false));
+          }
+          currentBranches[bIdx] = {
+            ...currentBranches[bIdx],
+            ...branchData,
+            updatedAt: Date.now(),
+          };
+          this.fallbackStore[idx].branches = currentBranches;
+          company = this.fallbackStore[idx];
+          updatedBranch = currentBranches[bIdx];
+        }
+      }
+    }
+
+    if (!company || !updatedBranch) {
+      throw new Error(`Branch with ID ${branchId} not found in enterprise`);
+    }
+
+    return { company, branch: updatedBranch };
+  }
+
+  async deleteBranch(companyId: string, branchId: string) {
+    let company: any = null;
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const query: any = mongoose.isValidObjectId(companyId)
+          ? { _id: companyId }
+          : { $or: [{ registrationNumber: companyId }, { id: companyId }] };
+
+        company = await Company.findOne(query);
+        if (company) {
+          const currentBranches = Array.isArray(company.branches) ? company.branches : [];
+          company.branches = currentBranches.filter((b: any) => b.id !== branchId && b.code !== branchId);
+          company.updatedAt = Date.now();
+          await company.save();
+        }
+      } catch (err: any) {
+        console.error("[Delete Branch Error]:", err);
+      }
+    }
+
+    if (!company) {
+      const idx = this.fallbackStore.findIndex(
+        (c) => c._id === companyId || c.id === companyId || c.registrationNumber === companyId
+      );
+      if (idx !== -1) {
+        this.fallbackStore[idx].branches = (this.fallbackStore[idx].branches || []).filter(
+          (b: any) => b.id !== branchId && b.code !== branchId
+        );
+        company = this.fallbackStore[idx];
+      }
+    }
+
+    if (!company) {
+      throw new Error(`Enterprise with ID ${companyId} not found`);
+    }
+
+    return { success: true, company };
+  }
 }
 
 export const companyService = new CompanyService();
